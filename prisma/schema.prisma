@@ -1,0 +1,627 @@
+// Quenori Collab — data model
+//
+// Identity vs presentation:
+//   User (account, private email) 1─n Creator (public username, publish state)
+//   Creator 1─1 CreatorProfile (unified page content)
+//   Creator 1─n SocialAccount 1─1 PlatformProfile (one per platform)
+//   PlatformProfile 1─n AnalyticsSnapshot (history; newest confirmed one is shown)
+//
+// Money is stored as integer minor units + ISO 4217 currency. Analytics values are
+// creator-reported; TrustLevel records the evidence behind them and is computed
+// server-side only.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Platform {
+  X
+  INSTAGRAM
+  LINKEDIN
+  TIKTOK
+  FACEBOOK
+}
+
+enum CreatorStatus {
+  PUBLISHED
+  UNPUBLISHED
+  SUSPENDED
+}
+
+enum TrustLevel {
+  SELF_REPORTED
+  SCREENSHOT_SUPPORTED
+  PLATFORM_CONNECTED
+}
+
+enum MetricUnit {
+  COUNT
+  PERCENT
+  SECONDS
+}
+
+enum DataSource {
+  MANUAL
+  OCR
+  AI_VISION
+  PLATFORM_API
+}
+
+enum DemographicDimension {
+  COUNTRY
+  CITY
+  AGE
+  GENDER
+  INTEREST
+  JOB_FUNCTION
+  SENIORITY
+  INDUSTRY
+  COMPANY_SIZE
+}
+
+enum Disclosure {
+  SPONSORED
+  GIFTED
+  AFFILIATE
+  ORGANIC
+  OTHER
+}
+
+enum PostAvailability {
+  UNCHECKED
+  AVAILABLE
+  UNAVAILABLE
+}
+
+enum PricingVisibility {
+  PUBLIC
+  ON_REQUEST
+  HIDDEN
+}
+
+enum Availability {
+  AVAILABLE
+  LIMITED
+  UNAVAILABLE
+}
+
+enum MediaKind {
+  AVATAR
+  SCREENSHOT
+  BRAND_LOGO
+  CAMPAIGN_MEDIA
+}
+
+enum MediaVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+enum VerificationPurpose {
+  PUBLISH
+  SIGN_IN
+}
+
+enum SlugReservationReason {
+  SYSTEM
+  PENDING_PUBLISH
+  RENAMED
+  RELEASED
+}
+
+enum SocialConnection {
+  NOT_CONNECTED
+  CONNECTED
+}
+
+enum ReportReason {
+  IMPERSONATION
+  FAKE_STATS
+  SPAM
+  INAPPROPRIATE
+  INTELLECTUAL_PROPERTY
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  ACTIONED
+  DISMISSED
+}
+
+enum ModerationAction {
+  SUSPEND
+  RESTORE
+  DISMISS_REPORT
+  NOTE
+}
+
+// ─── Accounts ────────────────────────────────────────────────────────────────
+
+model User {
+  id              String       @id @default(cuid())
+  /// Lower-cased. Private: never selected for public pages.
+  email           String       @unique @db.VarChar(254)
+  emailVerifiedAt DateTime?
+  lastSignInAt    DateTime?
+  /// Soft deletion: set when the owner deletes their account. Everything is
+  /// purged at purgeAt unless they sign in and restore before then.
+  deletedAt       DateTime?
+  purgeAt         DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  creators        Creator[]
+  sessions        Session[]
+  mediaAssets     MediaAsset[]
+  auditLogs       AuditLog[]
+
+  @@index([purgeAt])
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 of the random session token; the token itself only lives in the cookie.
+  tokenHash  String   @unique @db.Char(64)
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ─── Creator identity ────────────────────────────────────────────────────────
+
+model Creator {
+  id               String           @id @default(cuid())
+  userId           String
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username         String           @unique @db.VarChar(30)
+  /// Confusable-folded username; unique so look-alikes cannot coexist.
+  usernameKey      String           @unique @db.VarChar(30)
+  status           CreatorStatus    @default(PUBLISHED)
+  /// Explicit opt-in to the public creator directory.
+  discoverable     Boolean          @default(false)
+  /// Clearly-labelled demo profiles created by the seed script.
+  isDemo           Boolean          @default(false)
+  publishedAt      DateTime?
+  unpublishedAt    DateTime?
+  suspendedAt      DateTime?
+  /// Soft deletion (see User.deletedAt). A deleted creator is never public.
+  deletedAt        DateTime?
+  purgeAt          DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  profile          CreatorProfile?
+  socialAccounts   SocialAccount[]
+  platformProfiles PlatformProfile[]
+  brands           Brand[]
+  collaborations   Collaboration[]
+  viewEvents       ProfileViewEvent[]
+  reports          Report[]
+  moderation       ModerationRecord[]
+  slugHolds        SlugReservation[]
+
+  @@index([userId])
+  @@index([status, discoverable])
+  @@index([purgeAt])
+}
+
+model CreatorProfile {
+  id            String      @id @default(cuid())
+  creatorId     String      @unique
+  creator       Creator     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  displayName   String      @db.VarChar(80)
+  headline      String?     @db.VarChar(140)
+  bio           String?     @db.VarChar(1200)
+  location      String?     @db.VarChar(80)
+  categories    String[]
+  languages     String[]
+  avatarAssetId String?
+  avatar        MediaAsset? @relation("ProfileAvatar", fields: [avatarAssetId], references: [id], onDelete: SetNull)
+  /// Public business email chosen by the creator (not the account email).
+  contactEmail  String?     @db.VarChar(254)
+  websiteUrl    String?     @db.VarChar(2048)
+  /// Show an "open a DM on X" link (requires an X profile).
+  xDmEnabled    Boolean     @default(false)
+  /// Master switch: when false no prices are shown anywhere on the kit.
+  showPricing   Boolean     @default(false)
+  pricingNote   String?     @db.VarChar(300)
+  theme         String      @default("newsprint") @db.VarChar(32)
+  accent        String      @default("vermilion") @db.VarChar(32)
+  headlineFont  String      @default("serif") @db.VarChar(16)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([avatarAssetId])
+}
+
+model SocialAccount {
+  id               String           @id @default(cuid())
+  creatorId        String
+  creator          Creator          @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  platform         Platform
+  handle           String           @db.VarChar(100)
+  handleNormalized String           @db.VarChar(100)
+  profileUrl       String           @db.VarChar(2048)
+  /// Set only by a real platform OAuth integration (not implemented yet).
+  connection       SocialConnection @default(NOT_CONNECTED)
+  externalId       String?          @db.VarChar(100)
+  connectedAt      DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  platformProfile  PlatformProfile?
+
+  @@unique([creatorId, platform])
+  @@index([platform, handleNormalized])
+}
+
+model PlatformProfile {
+  id                String              @id @default(cuid())
+  creatorId         String
+  creator           Creator             @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  socialAccountId   String              @unique
+  socialAccount     SocialAccount       @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+  platform          Platform
+  intro             String?             @db.VarChar(600)
+  sortOrder         Int                 @default(0)
+  pricingVisibility PricingVisibility   @default(HIDDEN)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  snapshots         AnalyticsSnapshot[]
+  pricingPackages   PricingPackage[]
+
+  @@unique([creatorId, platform])
+}
+
+// ─── Analytics ───────────────────────────────────────────────────────────────
+
+model AnalyticsSnapshot {
+  id                String                @id @default(cuid())
+  platformProfileId String
+  platformProfile   PlatformProfile       @relation(fields: [platformProfileId], references: [id], onDelete: Cascade)
+  periodLabel       String?               @db.VarChar(80)
+  periodStart       DateTime?             @db.Date
+  periodEnd         DateTime?             @db.Date
+  trustLevel        TrustLevel            @default(SELF_REPORTED)
+  /// When the creator confirmed these values.
+  confirmedAt       DateTime
+  /// When values were extracted from evidence (null for manual entry).
+  extractedAt       DateTime?
+  createdAt         DateTime              @default(now())
+  metrics           AnalyticsMetric[]
+  demographics      AudienceDemographic[]
+  evidence          AnalyticsEvidence[]
+
+  @@index([platformProfileId, createdAt])
+}
+
+model AnalyticsMetric {
+  id         String            @id @default(cuid())
+  snapshotId String
+  snapshot   AnalyticsSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  /// Platform-specific key from the platform registry (e.g. "median_impressions").
+  key        String            @db.VarChar(64)
+  value      Float
+  unit       MetricUnit
+  source     DataSource        @default(MANUAL)
+  confidence Float?
+  /// The creator changed a value that was extracted automatically.
+  edited     Boolean           @default(false)
+
+  @@unique([snapshotId, key])
+}
+
+model AudienceDemographic {
+  id         String               @id @default(cuid())
+  snapshotId String
+  snapshot   AnalyticsSnapshot    @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  dimension  DemographicDimension
+  label      String               @db.VarChar(80)
+  code       String?              @db.VarChar(16)
+  /// Percentage 0–100.
+  share      Float
+  sortOrder  Int                  @default(0)
+
+  @@index([snapshotId, dimension])
+}
+
+model AnalyticsEvidence {
+  id               String            @id @default(cuid())
+  snapshotId       String
+  snapshot         AnalyticsSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  mediaAssetId     String
+  mediaAsset       MediaAsset        @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+  /// Creator explicitly opted in to show this screenshot publicly.
+  isPublic         Boolean           @default(false)
+  sourceContext    String?           @db.VarChar(120)
+  extractionMethod DataSource        @default(MANUAL)
+  extractedAt      DateTime?
+  confidence       Float?
+  createdAt        DateTime          @default(now())
+
+  @@index([snapshotId])
+  @@index([mediaAssetId])
+}
+
+// ─── Collaborations ──────────────────────────────────────────────────────────
+
+/// A brand the creator says they worked with. Per-creator: adding a logo
+/// never implies the brand endorses the creator.
+model Brand {
+  id             String          @id @default(cuid())
+  creatorId      String
+  creator        Creator         @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  name           String          @db.VarChar(80)
+  normalizedName String          @db.VarChar(80)
+  websiteUrl     String?         @db.VarChar(2048)
+  domain         String?         @db.VarChar(253)
+  logoAssetId    String?
+  logo           MediaAsset?     @relation("BrandLogo", fields: [logoAssetId], references: [id], onDelete: SetNull)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  collaborations Collaboration[]
+
+  @@unique([creatorId, normalizedName])
+  @@index([domain])
+  @@index([logoAssetId])
+}
+
+model Collaboration {
+  id             String         @id @default(cuid())
+  creatorId      String
+  creator        Creator        @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  brandId        String
+  brand          Brand          @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  platform       Platform
+  /// Platform content format key (e.g. "sponsored_quote", "reel").
+  format         String         @db.VarChar(48)
+  disclosure     Disclosure
+  title          String?        @db.VarChar(120)
+  description    String?        @db.VarChar(1000)
+  campaignDate   DateTime?      @db.Date
+  feeAmountMinor BigInt?
+  feeCurrency    String?        @db.Char(3)
+  feeIsPublic    Boolean        @default(false)
+  sortOrder      Int            @default(0)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  posts          CampaignPost[]
+
+  @@index([creatorId, sortOrder])
+  @@index([brandId])
+}
+
+model CampaignPost {
+  id              String           @id @default(cuid())
+  collaborationId String
+  collaboration   Collaboration    @relation(fields: [collaborationId], references: [id], onDelete: Cascade)
+  url             String           @db.VarChar(2048)
+  platform        Platform
+  label           String?          @db.VarChar(120)
+  views           BigInt?
+  likes           BigInt?
+  comments        BigInt?
+  shares          BigInt?
+  saves           BigInt?
+  engagementRate  Float?
+  mediaAssetId    String?
+  media           MediaAsset?      @relation("CampaignMedia", fields: [mediaAssetId], references: [id], onDelete: SetNull)
+  availability    PostAvailability @default(UNCHECKED)
+  checkedAt       DateTime?
+  sortOrder       Int              @default(0)
+  createdAt       DateTime         @default(now())
+
+  @@index([collaborationId, sortOrder])
+  @@index([mediaAssetId])
+}
+
+// ─── Pricing ─────────────────────────────────────────────────────────────────
+
+/// A rate card (or bundle) for one platform profile.
+model PricingPackage {
+  id                String          @id @default(cuid())
+  platformProfileId String
+  platformProfile   PlatformProfile @relation(fields: [platformProfileId], references: [id], onDelete: Cascade)
+  name              String          @db.VarChar(80)
+  description       String?         @db.VarChar(400)
+  currency          String          @db.Char(3)
+  isPublic          Boolean         @default(true)
+  sortOrder         Int             @default(0)
+  items             PricingItem[]
+
+  @@index([platformProfileId])
+}
+
+model PricingItem {
+  id              String         @id @default(cuid())
+  packageId       String
+  package         PricingPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  /// Platform deliverable key, or "custom" with customLabel.
+  deliverable     String         @db.VarChar(48)
+  customLabel     String?        @db.VarChar(80)
+  description     String?        @db.VarChar(300)
+  /// Null when the rate card is "on request" and no price was given.
+  amountMinor     BigInt?
+  currency        String         @db.Char(3)
+  quantity        Int            @default(1)
+  /// Optional discount for buying the quantity as a package (0–90).
+  discountPercent Float?
+  availability    Availability   @default(AVAILABLE)
+  isPublic        Boolean        @default(true)
+  sortOrder       Int            @default(0)
+
+  @@index([packageId, sortOrder])
+}
+
+// ─── Media ───────────────────────────────────────────────────────────────────
+
+model MediaAsset {
+  id               String              @id @default(cuid())
+  /// Set once a verified user owns the asset.
+  ownerUserId      String?
+  owner            User?               @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  /// Set for uploads made before verification (guest drafts).
+  guestDraftId     String?
+  guestDraft       GuestDraft?         @relation(fields: [guestDraftId], references: [id], onDelete: SetNull)
+  kind             MediaKind
+  visibility       MediaVisibility     @default(PRIVATE)
+  storageKey       String              @unique @db.VarChar(255)
+  mimeType         String              @db.VarChar(64)
+  byteSize         Int
+  width            Int
+  height           Int
+  sha256           String              @db.Char(64)
+  createdAt        DateTime            @default(now())
+  avatarFor        CreatorProfile[]    @relation("ProfileAvatar")
+  brandLogos       Brand[]             @relation("BrandLogo")
+  campaignPosts    CampaignPost[]      @relation("CampaignMedia")
+  evidence         AnalyticsEvidence[]
+
+  @@index([ownerUserId])
+  @@index([guestDraftId])
+  @@index([createdAt])
+}
+
+// ─── Guest drafts & verification ─────────────────────────────────────────────
+
+/// Server-side half of a guest draft: owns uploads made before verification and
+/// holds the validated draft snapshot while the email is being verified.
+model GuestDraft {
+  id                String              @id @default(cuid())
+  /// SHA-256 of the secret kept in the creator's HttpOnly cookie.
+  tokenHash         String              @unique @db.Char(64)
+  /// Autosaved copy of the browser draft (structure-validated), for recovery.
+  data              Json?
+  /// The server-normalised kit waiting for email verification.
+  stagedKit         Json?
+  email             String?             @db.VarChar(254)
+  requestedUsername String?             @db.VarChar(30)
+  expiresAt         DateTime
+  claimedAt         DateTime?
+  claimedByUserId   String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  mediaAssets       MediaAsset[]
+  verifications     EmailVerification[]
+
+  @@index([expiresAt])
+}
+
+model EmailVerification {
+  id           String              @id @default(cuid())
+  email        String              @db.VarChar(254)
+  purpose      VerificationPurpose
+  /// SHA-256 of the magic-link token.
+  tokenHash    String              @unique @db.Char(64)
+  /// HMAC of the 6-digit code.
+  codeHash     String              @db.Char(64)
+  attempts     Int                 @default(0)
+  guestDraftId String?
+  guestDraft   GuestDraft?         @relation(fields: [guestDraftId], references: [id], onDelete: Cascade)
+  expiresAt    DateTime
+  consumedAt   DateTime?
+  createdAt    DateTime            @default(now())
+
+  @@index([email, createdAt])
+  @@index([expiresAt])
+}
+
+/// Holds usernames that are not owned by an active creator: system words,
+/// pending publications, renamed and deleted creators (prevents link hijacking).
+model SlugReservation {
+  id           String                @id @default(cuid())
+  usernameKey  String                @unique @db.VarChar(30)
+  username     String                @db.VarChar(30)
+  reason       SlugReservationReason
+  creatorId    String?
+  creator      Creator?              @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  guestDraftId String?
+  heldUntil    DateTime?
+  createdAt    DateTime              @default(now())
+
+  @@index([heldUntil])
+  @@index([creatorId])
+}
+
+// ─── Analytics of the kit itself, trust & safety ─────────────────────────────
+
+model ProfileViewEvent {
+  id           String   @id @default(cuid())
+  creatorId    String
+  creator      Creator  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  /// "index" for /@username, otherwise the platform key.
+  surface      String   @db.VarChar(16)
+  /// Daily-salted hash of IP + user agent; never reversible to a visitor.
+  visitorHash  String   @db.Char(64)
+  day          DateTime @db.Date
+  referrerHost String?  @db.VarChar(253)
+  country      String?  @db.Char(2)
+  createdAt    DateTime @default(now())
+
+  @@unique([creatorId, surface, visitorHash, day])
+  @@index([creatorId, day])
+}
+
+model Report {
+  id             String             @id @default(cuid())
+  creatorId      String
+  creator        Creator            @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  reason         ReportReason
+  details        String?            @db.VarChar(2000)
+  reporterEmail  String?            @db.VarChar(254)
+  reporterIpHash String?            @db.Char(64)
+  status         ReportStatus       @default(OPEN)
+  createdAt      DateTime           @default(now())
+  resolvedAt     DateTime?
+  moderation     ModerationRecord[]
+
+  @@index([status, createdAt])
+  @@index([creatorId])
+}
+
+model ModerationRecord {
+  id         String           @id @default(cuid())
+  creatorId  String
+  creator    Creator          @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  reportId   String?
+  report     Report?          @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  action     ModerationAction
+  reason     String?          @db.VarChar(1000)
+  actorEmail String?          @db.VarChar(254)
+  createdAt  DateTime         @default(now())
+
+  @@index([creatorId, createdAt])
+}
+
+/// Append-only trail for sensitive changes (publishing, username, pricing, deletion).
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Not a foreign key so entries survive creator deletion.
+  creatorId String?
+  action    String   @db.VarChar(64)
+  metadata  Json?
+  ipHash    String?  @db.Char(64)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([creatorId, createdAt])
+}
+
+/// Fixed-window counters for rate limiting (no Redis dependency).
+model RateLimitBucket {
+  key     String   @id @db.VarChar(200)
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}

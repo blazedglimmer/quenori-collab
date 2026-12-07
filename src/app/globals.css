@@ -1,0 +1,399 @@
+@import "tailwindcss";
+
+/* ─── Quenori Collab design tokens ───────────────────────────────────────────
+   Paper, ink and one signal colour. Editorial type does the heavy lifting:
+   Fraunces for display, Schibsted Grotesk for UI, Martian Mono for data. */
+
+@theme {
+  --color-paper: #f1ede4;
+  --color-paper-deep: #e6dfd0;
+  --color-paper-bright: #f8f6f1;
+  --color-ink: #121212;
+  --color-ink-soft: #2b2a28;
+  --color-muted: #66625b;
+  --color-faint: #a29d93;
+  --color-signal: #ff5b1f;
+  --color-signal-deep: #b83a0e;
+  --color-good: #1f6b3a;
+  --color-warn: #8a5a00;
+  --color-bad: #b3261e;
+
+  --font-display: var(--font-fraunces), ui-serif, Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-martian), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --text-mega: clamp(3.25rem, 10.4vw, 10.75rem);
+  --text-mega--line-height: 0.86;
+  --text-mega--letter-spacing: -0.04em;
+  --text-display: clamp(2.5rem, 6.2vw, 5.75rem);
+  --text-display--line-height: 0.92;
+  --text-display--letter-spacing: -0.035em;
+  --text-headline: clamp(1.75rem, 3.4vw, 3.125rem);
+  --text-headline--line-height: 1;
+  --text-headline--letter-spacing: -0.025em;
+  --text-title: clamp(1.25rem, 1.9vw, 1.625rem);
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.015em;
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1.25;
+  --text-micro--letter-spacing: 0.06em;
+
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-cubic: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --breakpoint-xs: 26rem;
+}
+
+/* Kit themes expose their palette as utilities: bg-kit-bg, text-kit-accent-ink … */
+@theme inline {
+  --color-kit-bg: var(--kit-bg);
+  --color-kit-fg: var(--kit-fg);
+  --color-kit-muted: var(--kit-muted);
+  --color-kit-rule: var(--kit-rule);
+  --color-kit-surface: var(--kit-surface);
+  --color-kit-accent: var(--kit-accent);
+  --color-kit-accent-ink: var(--kit-accent-ink);
+  --color-kit-on-accent: var(--kit-on-accent);
+  --color-kit-mark: var(--kit-mark);
+  --color-kit-track: var(--kit-track);
+  --font-kit-display: var(--kit-display);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "kern", "liga";
+  }
+
+  ::selection {
+    background: var(--color-signal);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring, var(--color-signal-deep));
+    outline-offset: 3px;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+/* Small uppercase mono label used for section markers and data captions. */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+/* Tabular figures, only for numbers that align in columns. */
+@utility num {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@utility display-serif {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 30, "WONK" 0, "opsz" 144;
+}
+
+@utility display-wonk {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144;
+}
+
+/* The creator's chosen headline face (set by data-kit-font). */
+@utility kit-display {
+  font-family: var(--kit-display);
+  font-weight: var(--kit-display-weight);
+  letter-spacing: var(--kit-display-tracking);
+  font-variation-settings: var(--kit-display-variation);
+}
+
+@layer components {
+  .link-quiet {
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+    transition: text-decoration-color 160ms var(--ease-out-quint);
+  }
+  .link-quiet:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* ─── Kit themes ─────────────────────────────────────────────────────────────
+   Set on the root of a media kit (public page or builder preview):
+   data-kit-theme, data-kit-tone (from the theme), data-kit-accent, data-kit-font. */
+
+[data-kit-theme="newsprint"] {
+  --kit-bg: #f1ede4;
+  --kit-fg: #121212;
+  --kit-muted: #66625b;
+  --kit-rule: #121212;
+  --kit-surface: #e7e0d1;
+}
+[data-kit-theme="gallery"] {
+  --kit-bg: #ffffff;
+  --kit-fg: #0b0b0b;
+  --kit-muted: #5f5e5a;
+  --kit-rule: #0b0b0b;
+  --kit-surface: #f2f1ee;
+}
+[data-kit-theme="nocturne"] {
+  --kit-bg: #111110;
+  --kit-fg: #f1ede4;
+  --kit-muted: #a7a196;
+  --kit-rule: #f1ede4;
+  --kit-surface: #1d1c1a;
+}
+[data-kit-theme="fern"] {
+  --kit-bg: #15251b;
+  --kit-fg: #ede8da;
+  --kit-muted: #a9b5a6;
+  --kit-rule: #ede8da;
+  --kit-surface: #1e3326;
+}
+[data-kit-theme="cobalt"] {
+  --kit-bg: #0e1b3d;
+  --kit-fg: #f3f1ea;
+  --kit-muted: #aab3cc;
+  --kit-rule: #f3f1ea;
+  --kit-surface: #17284f;
+}
+
+[data-kit-accent="vermilion"] {
+  --accent-fill: #ff5b1f;
+  --accent-on: #121212;
+  --accent-ink-light: #b83a0e;
+  --accent-ink-dark: #ff7a45;
+}
+[data-kit-accent="ultramarine"] {
+  --accent-fill: #2f4bff;
+  --accent-on: #ffffff;
+  --accent-ink-light: #2338c9;
+  --accent-ink-dark: #8c9bff;
+}
+[data-kit-accent="emerald"] {
+  --accent-fill: #14a554;
+  --accent-on: #07140c;
+  --accent-ink-light: #0b6b35;
+  --accent-ink-dark: #43d685;
+}
+[data-kit-accent="saffron"] {
+  --accent-fill: #ffb800;
+  --accent-on: #121212;
+  --accent-ink-light: #8a5a00;
+  --accent-ink-dark: #ffc93d;
+}
+[data-kit-accent="rose"] {
+  --accent-fill: #ff4f8b;
+  --accent-on: #121212;
+  --accent-ink-light: #b0174f;
+  --accent-ink-dark: #ff8ab2;
+}
+[data-kit-accent="mono"] {
+  --accent-fill: var(--kit-fg);
+  --accent-on: var(--kit-bg);
+  --accent-ink-light: var(--kit-fg);
+  --accent-ink-dark: var(--kit-fg);
+}
+
+[data-kit-tone="light"] {
+  --kit-accent-ink: var(--accent-ink-light);
+  color-scheme: light;
+}
+[data-kit-tone="dark"] {
+  --kit-accent-ink: var(--accent-ink-dark);
+  color-scheme: dark;
+}
+[data-kit-theme] {
+  --kit-accent: var(--accent-fill);
+  --kit-on-accent: var(--accent-on);
+  /* Chart marks use the text-safe accent (≥ 5:1 on every kit background). */
+  --kit-mark: var(--kit-accent-ink);
+  --kit-track: color-mix(in oklab, var(--kit-fg) 11%, transparent);
+  --focus-ring: var(--kit-accent-ink);
+  background-color: var(--kit-bg);
+  color: var(--kit-fg);
+}
+[data-kit-theme] ::selection {
+  background: var(--kit-accent);
+  color: var(--kit-on-accent);
+}
+
+[data-kit-font="serif"] {
+  --kit-display: var(--font-display);
+  --kit-display-weight: 560;
+  --kit-display-tracking: -0.035em;
+  --kit-display-variation: "SOFT" 40, "WONK" 0, "opsz" 144;
+}
+[data-kit-font="grotesk"] {
+  --kit-display: var(--font-sans);
+  --kit-display-weight: 800;
+  --kit-display-tracking: -0.05em;
+  --kit-display-variation: normal;
+}
+[data-kit-font="mono"] {
+  --kit-display: var(--font-mono);
+  --kit-display-weight: 600;
+  --kit-display-tracking: -0.07em;
+  --kit-display-variation: "wdth" 88;
+}
+/* ─── Motion: scroll-driven, progressive, and off for reduced motion ───────── */
+
+@keyframes qc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes qc-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes qc-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes qc-ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes qc-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes qc-scan {
+  0% {
+    transform: translateY(-10%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(110%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .anim-fade {
+    animation: qc-fade 420ms var(--ease-out-quint) both;
+  }
+  .anim-rise {
+    animation: qc-rise 700ms var(--ease-out-quint) both;
+  }
+  .ticker {
+    animation: qc-ticker 60s linear infinite;
+  }
+  .scanline {
+    animation: qc-scan 3.6s var(--ease-in-out-cubic) infinite;
+  }
+
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: qc-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 24%;
+    }
+    .grow-x {
+      transform-origin: left center;
+      animation: qc-grow-x linear both;
+      animation-timeline: view();
+      animation-range: entry 15% cover 40%;
+    }
+    .grow-y {
+      transform-origin: center bottom;
+      animation: qc-grow-y linear both;
+      animation-timeline: view();
+      animation-range: entry 15% cover 40%;
+    }
+  }
+}
+
+/* ─── Print: "Save as PDF" from a kit page ─────────────────────────────────── */
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: var(--kit-bg, #ffffff) !important;
+  }
+  [data-print-hide] {
+    display: none !important;
+  }
+  [data-kit-theme] {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  [data-print-avoid] {
+    break-inside: avoid;
+  }
+  .reveal,
+  .grow-x,
+  .grow-y {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

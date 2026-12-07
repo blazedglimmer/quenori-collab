@@ -1,0 +1,101 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+.eslintcache
+.vitest/
+
+# next.js
+/.next/
+/out/
+
+# production / build artifacts
+/build
+/dist
+.turbo/
+
+# misc / OS / editors
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+.idea/
+*.swp
+*.swo
+*~
+
+# debug / logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (only the template is committed)
+.env*
+!.env.example
+.envrc
+.dev.vars
+
+# secrets, keys and credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.cer
+id_rsa*
+id_ed25519*
+credentials*.json
+service-account*.json
+*-credentials.json
+secrets/
+.secrets/
+.npmrc
+.netrc
+
+# local data: embedded Postgres cluster and dev media storage (LOCAL_STORAGE_DIR)
+/.data/
+
+# local databases, dumps and temporary uploads
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.sql.gz
+/uploads/
+/tmp/
+/temp/
+*.tmp
+*.temp
+
+# Claude Code local (per-user) settings
+.claude/settings.local.json
+
+# generated code and assets
+/src/generated/
+/public/ocr/
+
+# playwright
+/test-results/
+/playwright-report/
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
