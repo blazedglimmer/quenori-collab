@@ -37,7 +37,7 @@ monorepo later (`apps/collab`) without changes.
 /studio                 owner area: status, views, discoverability, username, delete
 /studio/edit/[[...step]] builder in edit mode, saves straight to the live kit
 /@{username}            unified kit (rewritten to /u/{username})
-/x|insta|linkedin|tiktok|fb/{username}   platform kits, each with its own layout
+/x|insta|linkedin|tiktok|fb|youtube/{username}   platform kits, each with its own layout
 /report/{username}      report a profile
 /admin                  report review and suspension (ADMIN_EMAILS)
 /api/uploads            image upload (POST)

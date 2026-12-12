@@ -21,6 +21,11 @@ npm run dev
 
 Open http://localhost:3000.
 
+`npm run db:local` must keep running while you develop. If pages that read the database
+fail with `PrismaClientKnownRequestError` and code `ECONNREFUSED`, the embedded server
+isn't running (for example after a restart or a closed terminal): start it again. After
+an unclean shutdown it replays its log for a few seconds before accepting connections.
+
 Without `RESEND_API_KEY`, sign-in and publishing emails aren't sent: the link and code
 are printed in the server log and shown on screen in a box marked "Development mode".
 This shortcut is disabled in production, where a missing key is an error.
@@ -55,6 +60,21 @@ moderation, and the cleanup job.
    - **Direct** → `DIRECT_URL`, used by migrations.
 3. Migrations run on every deploy (`npm run build:vercel` runs `prisma migrate deploy`
    before `next build`; `vercel.json` sets it as the build command).
+
+Notes:
+
+- Keep both strings exactly as Neon shows them, including `sslmode=require` (and
+  `channel_binding=require` if present). Don't add Prisma's `connection_limit` or
+  `pgbouncer=true`: the app connects through `@prisma/adapter-pg`, whose pool size is set
+  in `src/server/db.ts` (5 per serverless instance in production).
+- Migrations must use the **direct** host: `prisma migrate` takes an advisory lock, which
+  doesn't hold through the pooler. `prisma.config.ts` uses `DIRECT_URL` and falls back to
+  `DATABASE_URL` only when `DIRECT_URL` is unset or empty.
+- A fresh database needs nothing beyond `prisma migrate deploy` (it creates every table
+  and enum). Check with `npx prisma migrate status` against the direct URL.
+- Neon suspends idle computes. The first query after a suspension can fail or be slow
+  while it wakes; Explore shows a "temporarily unavailable" notice instead of an error
+  page if the database can't be reached, and logs the cause.
 
 ### 2. Email (Resend)
 
@@ -120,7 +140,7 @@ ends in `@demo.invalid`.
 
 - **Platform connections.** The "Platform-connected" trust level exists in the schema
   but nothing sets it: it needs official API access (Instagram Graph, LinkedIn,
-  TikTok and X developer apps), app review, and token storage. Until then, numbers are
+  TikTok, X and YouTube Analytics developer apps), app review, and token storage. Until then, numbers are
   either self-reported or screenshot-supported.
 - **Direct messages on X.** X only deep-links a DM to a numeric account ID, which isn't
   collected, so "Message on X" opens the creator's profile, where the Message button is.
