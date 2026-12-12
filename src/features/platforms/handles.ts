@@ -49,6 +49,9 @@ function extractFromPath(platform: PlatformKey, segments: string[]): string | nu
     case "facebook":
       if (!first || first === "profile.php" || first === "pages" || first === "groups") return null;
       return first;
+    case "youtube":
+      // Only the @handle form names a handle; /channel/UC…, /c/… and /user/… don't.
+      return first?.startsWith("@") ? first.slice(1) : null;
     default:
       return first ?? null;
   }

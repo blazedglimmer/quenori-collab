@@ -1,4 +1,4 @@
-export const PLATFORM_KEYS = ["x", "instagram", "linkedin", "tiktok", "facebook"] as const;
+export const PLATFORM_KEYS = ["x", "instagram", "linkedin", "tiktok", "facebook", "youtube"] as const;
 export type PlatformKey = (typeof PLATFORM_KEYS)[number];
 
 /** URL segment used for platform-specific pages, e.g. collab.quenori.com/insta/username */
@@ -8,6 +8,7 @@ export const PLATFORM_SLUGS = {
   linkedin: "linkedin",
   tiktok: "tiktok",
   facebook: "fb",
+  youtube: "youtube",
 } as const satisfies Record<PlatformKey, string>;
 export type PlatformSlug = (typeof PLATFORM_SLUGS)[PlatformKey];
 
@@ -53,7 +54,7 @@ export interface FormatDefinition {
   label: string;
 }
 
-export type LayoutName = "dispatch" | "gallery" | "report" | "reel" | "page";
+export type LayoutName = "dispatch" | "gallery" | "report" | "reel" | "page" | "channel";
 
 export interface PlatformDefinition {
   key: PlatformKey;

@@ -466,6 +466,7 @@ const NAME_MARKERS: Record<PlatformKey, RegExp> = {
   linkedin: /\blinkedin\b/,
   tiktok: /\btiktok\b/,
   facebook: /\b(facebook|meta business)\b/,
+  youtube: /\b(youtube|yt studio)\b/,
 };
 
 function suspectPlatform(platform: PlatformKey, lines: Line[]): PlatformKey | undefined {

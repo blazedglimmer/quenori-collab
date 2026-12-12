@@ -387,12 +387,95 @@ const facebook: PlatformDefinition = {
   ocrContext: ["meta business suite", "professional dashboard", "page", "content interactions", "reach"],
 };
 
+const youtube: PlatformDefinition = {
+  key: "youtube",
+  slug: PLATFORM_SLUGS.youtube,
+  name: "YouTube",
+  longName: "YouTube",
+  handlePrefix: "@",
+  // YouTube handles: 3–30 letters, numbers, underscores, hyphens or periods.
+  handlePattern: /^[A-Za-z0-9_.-]{3,30}$/,
+  handleHint: "Your channel handle from youtube.com/@… (3–30 letters, numbers, periods, hyphens or underscores).",
+  handlePlaceholder: "yourchannel",
+  profileUrl: (h) => `https://www.youtube.com/@${h}`,
+  postHosts: ["youtube.com", "youtu.be"],
+  profileHosts: ["youtube.com"],
+  metrics: [
+    // Stored under the shared "followers" key so directory cards and combined
+    // audience totals treat subscribers like every other platform's audience size.
+    {
+      key: "followers",
+      label: "Subscribers",
+      short: "Subscribers",
+      unit: "count",
+      ocr: ["subscribers", "total subscribers", "current subscribers"],
+    },
+    {
+      key: "avg_views",
+      label: "Average views per video",
+      short: "Avg. views",
+      unit: "count",
+      help: "Views divided by the number of long-form videos you published in the period.",
+      ocr: ["average views per video", "avg. views per video", "average views"],
+    },
+    {
+      key: "watch_time_hours",
+      label: "Watch time (hours, period)",
+      short: "Watch time",
+      unit: "count",
+      help: "Total watch time in hours for the period shown in YouTube Studio.",
+      ocr: ["watch time (hours)", "watch time hours", "watch time"],
+    },
+    {
+      key: "avg_view_duration",
+      label: "Average view duration",
+      short: "Avg. duration",
+      unit: "seconds",
+      ocr: ["average view duration", "avg. view duration", "avg view duration"],
+    },
+    {
+      key: "views",
+      label: "Views (period)",
+      short: "Views",
+      unit: "count",
+      ocr: ["views", "total views"],
+    },
+    engagementRate,
+  ],
+  primaryMetrics: ["followers", "avg_views", "watch_time_hours", "avg_view_duration"],
+  demographics: ["country", "city", "age", "gender"],
+  formats: [
+    { key: "dedicated_video", label: "Dedicated video" },
+    { key: "integration", label: "Sponsored integration" },
+    { key: "short", label: "Short" },
+    { key: "live", label: "Live stream" },
+    { key: "community_post", label: "Community post" },
+  ],
+  deliverables: [
+    { key: "dedicated_video", label: "Dedicated video" },
+    { key: "integration", label: "Sponsored integration", help: "A 60–90 second segment inside a regular video." },
+    { key: "short", label: "Short" },
+    { key: "live", label: "Live stream mention" },
+    { key: "community_post", label: "Community post" },
+    { key: "shorts_package", label: "Shorts package", quantity: 3 },
+  ],
+  layout: { name: "channel", title: "The Channel", tagline: "Time well watched." },
+  ocrContext: ["youtube studio", "channel analytics", "watch time", "subscribers", "average view duration"],
+};
+
+/**
+ * Every supported platform. Adding one means: a key in PLATFORM_KEYS, a definition
+ * here, a value in the Prisma `Platform` enum (plus an additive migration), a mark
+ * in components/icons, a layout in portfolio/kit-view, and an app/<slug>/[username]
+ * route. Typed records make the compiler point at anything missed.
+ */
 export const PLATFORMS: Readonly<Record<PlatformKey, PlatformDefinition>> = {
   x,
   instagram,
   linkedin,
   tiktok,
   facebook,
+  youtube,
 };
 
 export function getPlatform(key: PlatformKey): PlatformDefinition {

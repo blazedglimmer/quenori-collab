@@ -90,7 +90,7 @@ function collab(
     posts: { label?: string; views?: number; likes?: number; comments?: number; shares?: number; saves?: number; removed?: boolean }[];
   },
 ): DraftCollaboration {
-  const host = { x: "https://x.com/qc_demo/status/1", instagram: "https://www.instagram.com/p/qcdemo/", linkedin: "https://www.linkedin.com/posts/qc-demo", tiktok: "https://www.tiktok.com/@qc.demo/video/1", facebook: "https://www.facebook.com/qcdemo/posts/1" }[platform];
+  const host = { x: "https://x.com/qc_demo/status/1", instagram: "https://www.instagram.com/p/qcdemo/", linkedin: "https://www.linkedin.com/posts/qc-demo", tiktok: "https://www.tiktok.com/@qc.demo/video/1", facebook: "https://www.facebook.com/qcdemo/posts/1", youtube: "https://www.youtube.com/watch?v=qcdemo00001" }[platform];
   return {
     ...c,
     id: newId(),
@@ -228,11 +228,12 @@ const DEMOS: DemoSpec[] = [
   {
     username: "demo.mira",
     draft: draftOf({
-      platforms: ["tiktok", "instagram", "facebook"],
+      platforms: ["tiktok", "instagram", "facebook", "youtube"],
       accounts: {
         tiktok: { handle: "qc.demo.mira", intro: "Street food, one stall at a time. Most videos run 40–60 seconds." },
         instagram: { handle: "qc.demo.mira", intro: "Recipes and market guides, saved more than they're liked." },
         facebook: { handle: "qcdemomira", intro: "Longer cooking videos for a family audience." },
+        youtube: { handle: "qc.demo.mira", intro: "Twenty-minute market tours: one city, one morning, everything we ate." },
       },
       profile: {
         displayName: "Mira Okonkwo",
@@ -260,6 +261,16 @@ const DEMOS: DemoSpec[] = [
         ),
         instagram: analytics("Last 30 days", 30, { followers: 61_500, accounts_reached: 288_000, reel_views: 41_200, engagement_rate: 5.2 }),
         facebook: analytics("Last 28 days", 28, { followers: 33_900, reach: 510_000, engagement: 24_600, reels_plays: 640_000 }),
+        youtube: analytics(
+          "Last 28 days",
+          28,
+          { followers: 128_000, avg_views: 74_000, watch_time_hours: 186_000, avg_view_duration: 497, views: 1_480_000, engagement_rate: 6.1 },
+          {
+            country: [["Nigeria", 31, "NG"], ["United Kingdom", 19, "GB"], ["United States", 17, "US"], ["Canada", 6, "CA"]],
+            age: [["18–24", 21], ["25–34", 39], ["35–44", 24], ["45–54", 10], ["55–64", 5], ["65+", 1]],
+            gender: [["Women", 52], ["Men", 47], ["Another gender", 1]],
+          },
+        ),
       },
       collaborations: [
         collab("tiktok", {
@@ -283,6 +294,15 @@ const DEMOS: DemoSpec[] = [
           campaignMonth: monthsAgo(6),
           posts: [{ views: 132_000, likes: 9_800, comments: 410, shares: 1_200, saves: 2_600 }],
         }),
+        collab("youtube", {
+          brandName: "Palmgrove Spices (demo)",
+          format: "integration",
+          disclosure: "SPONSORED",
+          title: "A morning at Balogun market",
+          description: "A 90-second sponsored segment inside a twenty-minute market tour.",
+          campaignMonth: monthsAgo(3),
+          posts: [{ views: 212_000, likes: 11_400, comments: 960 }],
+        }),
       ],
       pricing: {
         note: "Rates include one round of edits. Travel outside Lagos is quoted separately.",
@@ -294,6 +314,7 @@ const DEMOS: DemoSpec[] = [
           ]),
           instagram: card("NGN", [rate("reel", 350_000), rate("story", 90_000)]),
           facebook: card("NGN", [rate("sponsored_post", null), rate("reel", null)], "ON_REQUEST"),
+          youtube: card("NGN", [rate("integration", 600_000), rate("dedicated_video", 1_400_000), rate("short", 180_000)]),
         },
       },
       appearance: { theme: "fern", accent: "saffron", headlineFont: "grotesk" },
@@ -365,6 +386,7 @@ const PLATFORM_HOME: Record<PlatformKey, string> = {
   linkedin: "https://www.linkedin.com/",
   tiktok: "https://www.tiktok.com/",
   facebook: "https://www.facebook.com/",
+  youtube: "https://www.youtube.com/",
 };
 
 async function seedDemo(spec: DemoSpec): Promise<void> {

@@ -8,6 +8,7 @@ export const PLATFORM_TO_DB = {
   linkedin: "LINKEDIN",
   tiktok: "TIKTOK",
   facebook: "FACEBOOK",
+  youtube: "YOUTUBE",
 } as const satisfies Record<PlatformKey, DbPlatform>;
 
 export const PLATFORM_FROM_DB: Record<DbPlatform, PlatformKey> = {
@@ -16,6 +17,7 @@ export const PLATFORM_FROM_DB: Record<DbPlatform, PlatformKey> = {
   LINKEDIN: "linkedin",
   TIKTOK: "tiktok",
   FACEBOOK: "facebook",
+  YOUTUBE: "youtube",
 };
 
 export const DIMENSION_TO_DB = {
