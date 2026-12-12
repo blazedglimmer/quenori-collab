@@ -11,6 +11,18 @@ import { Avatar, Chip, Eyebrow, Figure, PreviewHint, SectionHead, TrustNote } fr
 import { RateCardView, RatesFootnote } from "../components/rates";
 import { combinedFollowers, heroMetric, metricValue, visibleRateCards, type KitModel } from "../model";
 
+/** "Followers on X", "Subscribers on YouTube", or a combined caption across platforms. */
+function audienceCaption(model: KitModel, platformCount: number): string {
+  const reporting = model.platforms.filter((p) => metricValue(p.analytics, "followers") !== null);
+  const labels = [...new Set(reporting.map((p) => getMetric(p.key, "followers")?.label ?? "Followers"))];
+  if (platformCount > 1) {
+    const noun = labels.length > 1 ? "Followers and subscribers" : (labels[0] ?? "Followers");
+    return `${noun} across ${platformCount} platforms (audiences may overlap)`;
+  }
+  const only = reporting[0];
+  return only ? `${labels[0]} on ${PLATFORMS[only.key].name}` : "Followers";
+}
+
 export function OverviewLayout({ model }: { model: KitModel }) {
   const { profile } = model;
   const combined = combinedFollowers(model);
@@ -64,9 +76,7 @@ export function OverviewLayout({ model }: { model: KitModel }) {
             <div className="grid gap-2 border-t border-kit-rule pt-4">
               <Figure value={combined.total} size="xl" />
               <p className="text-[0.8125rem] text-kit-muted">
-                {combined.platforms > 1
-                  ? `Followers across ${combined.platforms} platforms (audiences may overlap)`
-                  : `Followers on ${PLATFORMS[model.platforms.find((p) => metricValue(p.analytics, "followers") !== null)!.key].name}`}
+{audienceCaption(model, combined.platforms)}
               </p>
             </div>
           ) : null}

@@ -1,6 +1,6 @@
 // Platform pages. Each platform gets its own composition of the shared
 // sections: X "The Dispatch", Instagram "The Gallery", LinkedIn "The Report",
-// TikTok "The Reel", Facebook "The Page".
+// TikTok "The Reel", Facebook "The Page", YouTube "The Channel".
 
 import { PlatformMark } from "@/components/icons";
 import { getMetric, PLATFORMS } from "@/features/platforms/registry";
@@ -18,7 +18,7 @@ import {
 } from "../components/collaborations";
 import { ContactBlock } from "../components/contact";
 import { EvidenceStrip } from "../components/evidence";
-import { Avatar, Chip, Eyebrow, Figure, MetricStat, PreviewHint, SectionHead, TrustNote } from "../components/primitives";
+import { Avatar, Chip, Eyebrow, Figure, MetricStat, periodFromDates, PreviewHint, SectionHead, TrustNote } from "../components/primitives";
 import { RateCardView, RatesFootnote } from "../components/rates";
 import { heroMetric, visibleRateCards, type KitModel, type KitPlatform } from "../model";
 
@@ -527,6 +527,120 @@ export function PageLayout({ model, platform }: LayoutProps) {
       </div>
       <RatesSection model={model} platform={platform} title="Rates" />
       <ContactBlock model={model} />
+    </article>
+  );
+}
+
+// ─── YouTube: The Channel ────────────────────────────────────────────────────
+
+export function ChannelLayout({ model, platform }: LayoutProps) {
+  const def = PLATFORMS.youtube;
+  const hero = heroMetric(platform);
+  const heroDef = hero ? getMetric("youtube", hero.key) : undefined;
+  const listings = secondaryMetrics(platform, hero?.key, 5);
+  const collabs = filterCollaborations(model, "youtube");
+  const text = intro(model, platform);
+  const analytics = platform.analytics;
+  const period = analytics ? (analytics.periodLabel ?? periodFromDates(analytics.periodStart, analytics.periodEnd)) : null;
+  return (
+    <article>
+      {/* Masthead: the channel art on a 16:9 screen, the programme details beside it. */}
+      <section className="mx-auto grid max-w-[90rem] gap-10 px-5 pb-14 pt-12 @3xl:px-10 @4xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] @4xl:items-end">
+        <figure className="grid">
+          <div className="border-[10px] border-kit-fg bg-kit-fg">
+            <Avatar
+              image={model.profile.avatar}
+              name={model.profile.displayName}
+              preview={model.isPreview}
+              priority
+              className="aspect-video w-full"
+              sizes="(min-width: 1024px) 55vw, 100vw"
+            />
+          </div>
+          {/* Scrub bar: a decorative rule, not a statistic. */}
+          <div aria-hidden className="flex h-1.5 bg-kit-fg/15">
+            <span className="w-3/5 bg-kit-accent" />
+          </div>
+          <figcaption className="flex flex-wrap items-center justify-between gap-2 pt-3 font-mono text-[0.6875rem] uppercase tracking-wide text-kit-muted">
+            <span className="inline-flex items-center gap-1.5 normal-case">
+              <PlatformMark platform="youtube" className="size-3.5" />
+              youtube.com/@{platform.handle}
+            </span>
+            <span>{period ?? def.layout.tagline}</span>
+          </figcaption>
+        </figure>
+        <div className="grid content-end gap-5">
+          <Eyebrow>The Channel · Now showing</Eyebrow>
+          <h1 className="kit-display text-[clamp(2.75rem,8cqi,6rem)] leading-[0.9]">{model.profile.displayName || "Your name"}</h1>
+          {model.profile.headline ? <p className="max-w-[40ch] text-[1.1875rem] leading-snug">{model.profile.headline}</p> : null}
+          {hero && heroDef ? (
+            <div className="grid gap-2 border-t border-kit-rule pt-4">
+              <Figure value={hero.value} unit={heroDef.unit} size="xl" />
+              <p className="text-[1rem] font-semibold">{heroDef.label}</p>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Programme notes: the remaining figures as a listings column with dotted leaders. */}
+      <section aria-labelledby="programme-title" className="border-y border-kit-rule bg-kit-surface">
+        <div className="mx-auto grid max-w-[90rem] gap-10 px-5 py-12 @3xl:px-10 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div className="grid content-start gap-4">
+            <h2 id="programme-title" className="kit-display text-[clamp(1.75rem,4cqi,2.75rem)] leading-tight">
+              Programme notes
+            </h2>
+            {text ? <p className="max-w-prose whitespace-pre-line leading-relaxed">{text}</p> : null}
+          </div>
+          {analytics ? (
+            <div className="grid content-start gap-6">
+              {listings.length ? (
+                <dl className="grid">
+                  {listings.map((key) => {
+                    const metric = getMetric("youtube", key);
+                    const value = analytics.metrics.find((m) => m.key === key)?.value;
+                    if (!metric || value === undefined) return null;
+                    return (
+                      <div key={key} className="flex items-baseline gap-3 border-b border-kit-fg/20 py-4">
+                        <dt className="flex min-w-0 flex-1 items-baseline gap-3 text-[1rem] font-semibold after:min-w-6 after:flex-1 after:border-b after:border-dotted after:border-kit-fg/40 after:content-['']">
+                          {metric.label}
+                        </dt>
+                        <dd>
+                          <Figure value={value} unit={metric.unit} size="lg" />
+                        </dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+              ) : null}
+              <TrustNote analytics={analytics} platform="youtube" />
+            </div>
+          ) : (
+            <NoAnalytics model={model} platform={platform} />
+          )}
+        </div>
+      </section>
+
+      {collabs.length ? (
+        <section aria-labelledby="segments-title" className="mx-auto grid max-w-[90rem] gap-10 px-5 py-14 @3xl:px-10">
+          <SectionHead id="segments-title" title="Sponsored segments" aside={`${collabs.length} campaign${collabs.length === 1 ? "" : "s"}`} />
+          <CampaignPerformance collaborations={collabs} />
+          <CampaignTiles model={model} collaborations={collabs} aspect="landscape" />
+          <BrandRoster model={model} collaborations={collabs} className="pt-6" />
+        </section>
+      ) : null}
+
+      {dimensionsWithData("youtube", analytics).length ? (
+        <section aria-labelledby="tuning-title" className="mx-auto grid max-w-[90rem] gap-10 px-5 py-14 @3xl:px-10">
+          <SectionHead id="tuning-title" title="Who's tuning in" aside={audienceHeadline(analytics) ?? undefined} />
+          <AudienceGrid platform="youtube" analytics={analytics} />
+        </section>
+      ) : null}
+
+      <div className="mx-auto max-w-[90rem] px-5 @3xl:px-10">
+        <EvidenceSection model={model} platform={platform} title="Studio captures" />
+      </div>
+      <RatesSection model={model} platform={platform} title="Airtime" />
+      <ContactBlock model={model} heading="Book a segment." />
     </article>
   );
 }

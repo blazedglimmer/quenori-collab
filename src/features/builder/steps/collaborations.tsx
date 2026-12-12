@@ -31,6 +31,7 @@ const POST_URL_EXAMPLE: Record<PlatformKey, string> = {
   linkedin: "https://www.linkedin.com/posts/…",
   tiktok: "https://www.tiktok.com/@you/video/…",
   facebook: "https://www.facebook.com/…",
+  youtube: "https://www.youtube.com/watch?v=…",
 };
 
 const POST_NUMBERS = [

@@ -295,16 +295,16 @@ function Platforms() {
           <div className="grid gap-6">
             <SectionMarker index="03" label="Platforms" className="text-paper/80" dark />
             <h2 id="platforms-title" className="display-serif text-display font-medium">
-              Five platforms. <span className="display-wonk text-signal">Five layouts.</span>
+              Six platforms. <span className="display-wonk text-signal">Six layouts.</span>
             </h2>
           </div>
           <p className="max-w-[52ch] text-lg leading-relaxed text-paper/75">
             One link for everything at <span className="font-mono text-paper">/@you</span>, plus a page for each platform
             designed around what matters there: median impressions on X, reach on Instagram, job titles on LinkedIn, watch
-            time on TikTok and community on Facebook.
+            time on TikTok, community on Facebook and subscribers on YouTube.
           </p>
         </div>
-        <ol className="grid gap-px bg-paper/20 md:grid-cols-2 lg:grid-cols-5">
+        <ol className="grid gap-px bg-paper/20 md:grid-cols-2 lg:grid-cols-3">
           {PLATFORM_KEYS.map((key) => {
             const p = PLATFORMS[key];
             return (
@@ -374,7 +374,7 @@ function Rates() {
 // ─── How it works ────────────────────────────────────────────────────────────
 
 const STEPS = [
-  { t: "Pick your platforms", d: "Choose any of X, Instagram, LinkedIn, TikTok and Facebook, and add your handles." },
+  { t: "Pick your platforms", d: "Choose any of X, Instagram, LinkedIn, TikTok, Facebook and YouTube, and add your handles." },
   { t: "Drop in your analytics", d: "Upload screenshots or type your numbers. Check what was read, then confirm it." },
   { t: "Add brands and rates", d: "Link past campaigns with results. Add rates in your currency, or skip pricing." },
   { t: "Publish with your email", d: "No password. Verify with a link or a 6-digit code and your kit goes live." },
@@ -459,7 +459,7 @@ const FAQ = [
   },
   {
     q: "Which platforms are supported?",
-    a: "X, Instagram, LinkedIn, TikTok and Facebook. Each has its own fields and its own page layout, plus one overview page that brings them together.",
+    a: "X, Instagram, LinkedIn, TikTok, Facebook and YouTube. Each has its own fields and its own page layout, plus one overview page that brings them together.",
   },
   {
     q: "How do brands contact me?",

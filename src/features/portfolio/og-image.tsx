@@ -173,7 +173,7 @@ function SiteCard() {
       <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center" }}>
         <div style={{ fontSize: 112, lineHeight: 0.95, letterSpacing: -4, maxWidth: 1000 }}>{SITE.tagline}</div>
         <div style={{ marginTop: 32, fontSize: 32, lineHeight: 1.3, color: c.muted, maxWidth: 900 }}>
-          Free media kits for creators on X, Instagram, LinkedIn, TikTok and Facebook.
+          Free media kits for creators on X, Instagram, LinkedIn, TikTok, Facebook and YouTube.
         </div>
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", borderTop: `2px solid ${c.rule}`, paddingTop: 28, fontSize: 22 }}>

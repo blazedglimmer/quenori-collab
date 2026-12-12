@@ -9,7 +9,7 @@ export function SiteFooter() {
         <div className="grid max-w-md content-start gap-4">
           <Wordmark />
           <p className="text-sm leading-relaxed text-muted">
-            Professional media kits for creators on X, Instagram, LinkedIn, TikTok and Facebook. Free to create, easy to share.
+            Professional media kits for creators on X, Instagram, LinkedIn, TikTok, Facebook and YouTube. Free to create, easy to share.
           </p>
           <p className="text-sm text-muted">
             A{" "}

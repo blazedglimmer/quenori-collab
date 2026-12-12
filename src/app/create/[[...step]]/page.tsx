@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { CREATE_STEPS, stepFromSegments } from "@/features/builder/steps";
 
 export function generateStaticParams() {
@@ -15,8 +16,20 @@ export async function generateMetadata({ params }: PageProps<"/create/[[...step]
   };
 }
 
-/** The builder shell (in the layout) renders the step; this only validates the URL. */
-export default async function CreateStepPage({ params }: PageProps<"/create/[[...step]]">) {
+/**
+ * The builder shell (in the layout) renders the step; this only validates the URL.
+ * `params` is URL data, so it's read inside a Suspense boundary: the App Shell that
+ * every step link shares stays free of it and step-to-step navigation is instant.
+ */
+export default function CreateStepPage({ params }: PageProps<"/create/[[...step]]">) {
+  return (
+    <Suspense fallback={null}>
+      <StepGuard params={params} />
+    </Suspense>
+  );
+}
+
+async function StepGuard({ params }: Pick<PageProps<"/create/[[...step]]">, "params">) {
   if (!stepFromSegments("create", (await params).step)) redirect("/create");
   return null;
 }

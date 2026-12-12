@@ -663,4 +663,67 @@ describe.skipIf(!TEST_DB)("Quenori Collab against a real database", () => {
       expect(await response.json()).toMatchObject({ ok: true });
     });
   });
+
+  describe("platforms", () => {
+    it("publishes a YouTube page alongside another platform, with the same trust and directory rules", async () => {
+      const ytBrowser = newBrowser();
+      const now = new Date().toISOString();
+      const draft = emptyDraft();
+      draft.platforms = ["youtube", "tiktok"];
+      draft.accounts = {
+        youtube: { handle: "https://www.youtube.com/@Lin.Reviews", intro: "Long-form reviews of budget tech." },
+        tiktok: { handle: "@lin.reviews", intro: "" },
+      };
+      draft.profile = { ...draft.profile, displayName: "Lin Reviews", username: "lin.reviews" };
+      draft.analytics = {
+        youtube: {
+          ...emptyAnalytics(),
+          periodLabel: "Last 28 days",
+          metrics: {
+            followers: { value: 86_400, source: "MANUAL", confidence: null, edited: false, evidence: null },
+            avg_views: { value: 18_200, source: "MANUAL", confidence: null, edited: false, evidence: null },
+            watch_time_hours: { value: 12_400, source: "MANUAL", confidence: null, edited: false, evidence: null },
+            avg_view_duration: { value: 252, source: "MANUAL", confidence: null, edited: false, evidence: null },
+          },
+          confirmed: true,
+          confirmedAt: now,
+        },
+      };
+      draft.updatedAt = now;
+
+      await publishAs(ytBrowser, "lin@example.test", draft);
+
+      const rows = await db.platformProfile.findMany({
+        where: { creator: { username: "lin.reviews" } },
+        orderBy: { sortOrder: "asc" },
+        select: { platform: true, socialAccount: { select: { handle: true, profileUrl: true } } },
+      });
+      expect(rows.map((r) => r.platform)).toEqual(["YOUTUBE", "TIKTOK"]);
+      expect(rows[0]?.socialAccount).toEqual({ handle: "Lin.Reviews", profileUrl: "https://www.youtube.com/@Lin.Reviews" });
+
+      const kit = await getPublicKit("lin.reviews");
+      if (kit.status !== "found") throw new Error(`kit ${kit.status}`);
+      const youtube = kit.model.platforms.find((p) => p.key === "youtube");
+      // Manually entered YouTube numbers are labelled as self-reported, like every platform's.
+      expect(youtube?.analytics?.trust).toBe("SELF_REPORTED");
+      expect(youtube?.analytics?.metrics).toEqual([
+        { key: "followers", value: 86_400 },
+        { key: "avg_views", value: 18_200 },
+        { key: "watch_time_hours", value: 12_400 },
+        { key: "avg_view_duration", value: 252 },
+      ]);
+
+      // Listed only after opting in, with subscribers as the audience figure.
+      const entry = async () => (await getDirectory()).find((e) => e.username === "lin.reviews");
+      expect(await entry()).toBeUndefined();
+      actAs(ytBrowser);
+      expect(await setDiscoverable(true)).toEqual({ ok: true });
+      expect((await entry())?.platforms).toEqual([
+        { key: "youtube", followers: 86_400 },
+        { key: "tiktok", followers: null },
+      ]);
+      // Sitemap order is irrelevant; both platform pages must be listed.
+      expect((await getSitemapEntries()).find((e) => e.username === "lin.reviews")?.platforms.toSorted()).toEqual(["tiktok", "youtube"]);
+    });
+  });
 });

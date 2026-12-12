@@ -345,7 +345,9 @@ export function CampaignTable({ model, collaborations }: { model: KitModel; coll
   );
 }
 
-/** Image-led tiles for "The Gallery" and "The Reel". */
+const ASPECT_CLASS = { square: "aspect-[4/5]", portrait: "aspect-[9/16]", landscape: "aspect-video" } as const;
+
+/** Image-led tiles for "The Gallery", "The Reel" and "The Channel". */
 export function CampaignTiles({
   model,
   collaborations,
@@ -353,7 +355,7 @@ export function CampaignTiles({
 }: {
   model: KitModel;
   collaborations: KitCollaboration[];
-  aspect?: "square" | "portrait";
+  aspect?: "square" | "portrait" | "landscape";
 }) {
   const items = sortedCollaborations(collaborations);
   if (items.length === 0) return null;
@@ -365,13 +367,21 @@ export function CampaignTiles({
         const link = c.posts.find((p) => !p.removed);
         return (
           <li key={c.id} className="grid content-start gap-3" data-print-avoid>
-            <div className={cn("relative overflow-hidden bg-kit-surface", aspect === "portrait" ? "aspect-[9/16]" : "aspect-[4/5]")}>
+            <div className={cn("relative overflow-hidden bg-kit-surface", ASPECT_CLASS[aspect])}>
               {media ? (
                 <KitImg image={media} alt={`${c.brand.name} — ${c.title ?? c.formatLabel}`} preview={model.isPreview} sizes="(min-width: 1024px) 30vw, 50vw" className="absolute inset-0 size-full object-cover" />
               ) : (
-                <div className="absolute inset-0 grid content-between p-4">
+                <div className={cn("absolute inset-0 grid content-between p-4", aspect === "landscape" && t.views !== null && "pb-12")}>
                   <PlatformMark platform={c.platform} className="size-5 opacity-70" />
-                  <p className="kit-display text-[clamp(1.5rem,5cqi,2.75rem)] leading-[0.95] break-words">{c.brand.name}</p>
+                  <p
+                    className={cn(
+                      "kit-display leading-[0.95] break-words",
+                      // A 16:9 tile is short: keep the name clear of the views badge.
+                      aspect === "landscape" ? "line-clamp-2 text-[clamp(1.25rem,3.5cqi,2rem)]" : "text-[clamp(1.5rem,5cqi,2.75rem)]",
+                    )}
+                  >
+                    {c.brand.name}
+                  </p>
                 </div>
               )}
               {t.views !== null ? (

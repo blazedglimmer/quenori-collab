@@ -41,6 +41,8 @@ const CAPTURE_HINTS: Record<PlatformKey, string> = {
     "Your TikTok analytics: the overview (video views, profile views, likes) and your viewers or followers (age, gender, locations).",
   facebook:
     "Professional dashboard or Meta Business Suite insights: views, reach and interactions, plus your audience (age, gender, top places).",
+  youtube:
+    "YouTube Studio analytics: the overview (views, watch time, subscribers), the content tab (average view duration) and the audience tab (geography, age, gender).",
 };
 
 const METHOD_LABEL: Record<MetricSource, string> = {

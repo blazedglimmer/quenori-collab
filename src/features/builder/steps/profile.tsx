@@ -352,5 +352,7 @@ function introPlaceholder(platform: PlatformKey): string {
       return "Short, funny explainers with a loyal Gen Z following.";
     case "facebook":
       return "A community page for home cooks across the Gulf.";
+    case "youtube":
+      return "Long-form reviews of budget tech, watched start to finish.";
   }
 }
