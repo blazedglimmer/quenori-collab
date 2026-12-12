@@ -9,6 +9,7 @@ import { xMessageUrl, type KitAnalytics, type KitImage, type KitModel, type KitP
 import { isCurrency } from "@/lib/currency";
 import { normalizeUsername, usernameKey } from "@/lib/usernames";
 import { db } from "../db";
+import { rethrowDatabaseError } from "../db-errors";
 import { DIMENSION_FROM_DB, isoDay, moneyNumber, PLATFORM_FROM_DB, PLATFORM_TO_DB } from "./mappings";
 
 // ─── Cache tags ──────────────────────────────────────────────────────────────
@@ -324,7 +325,9 @@ export async function getDirectory(): Promise<DirectoryEntry[]> {
       },
       _count: { select: { brands: true } },
     },
-  });
+  })
+    // Classify outages here: once an error leaves this cached scope its code is gone.
+    .catch(rethrowDatabaseError);
   return rows.flatMap((r) =>
     r.profile
       ? [

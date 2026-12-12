@@ -13,6 +13,7 @@ export default defineConfig({
     seed: "tsx --conditions=react-server prisma/seed.ts",
   },
   datasource: {
-    url: process.env.DIRECT_URL ?? process.env.DATABASE_URL,
+    // `||`, not `??`: an empty DIRECT_URL (as in .env.example) must fall back too.
+    url: process.env.DIRECT_URL?.trim() || process.env.DATABASE_URL,
   },
 });
